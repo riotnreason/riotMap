@@ -1,0 +1,2762 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="obsidian">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARCHITECT // Offline Visual &amp; Markdown Systems Cockpit</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & THEME SYSTEM (ZERO EXTERNAL DEPENDENCIES)
+       ========================================================================== */
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+      --base-size: 14px;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+
+      /* Default Theme: Obsidian Architectural Dark */
+      --bg-app: #0b0d10;
+      --bg-panel: #12151b;
+      --bg-elevated: #191d26;
+      --bg-input: #0e1015;
+      --border-subtle: rgba(244, 241, 234, 0.11);
+      --border-strong: rgba(244, 241, 234, 0.24);
+      --text-primary: #f4f1ea;
+      --text-secondary: rgba(244, 241, 234, 0.72);
+      --text-muted: rgba(244, 241, 234, 0.45);
+      --grid-dot: rgba(244, 241, 234, 0.12);
+      --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.45);
+
+      /* Track / Semantic Accents */
+      --accent-riot: #e63926;
+      --accent-rigor: #38bdf8;
+      --accent-core: #10b981;
+      --accent-forge: #f59e0b;
+      --accent-nexus: #a855f7;
+      --accent-primary: #e63926;
+    }
+
+    /* Theme 2: Warm Daylight Blueprint (High-Contrast Paper Mode) */
+    [data-theme="daylight"] {
+      --bg-app: #f4f1ea;
+      --bg-panel: #eae5d9;
+      --bg-elevated: #ffffff;
+      --bg-input: #f9f7f2;
+      --border-subtle: rgba(12, 13, 15, 0.12);
+      --border-strong: rgba(12, 13, 15, 0.28);
+      --text-primary: #111318;
+      --text-secondary: rgba(17, 19, 24, 0.75);
+      --text-muted: rgba(17, 19, 24, 0.48);
+      --grid-dot: rgba(17, 19, 24, 0.14);
+      --shadow-card: 0 8px 24px rgba(17, 19, 24, 0.1);
+    }
+
+    /* Theme 3: High-Focus Phosphor Amber (Low-Eye-Strain Terminal Mode) */
+    [data-theme="amber"] {
+      --bg-app: #0d0b08;
+      --bg-panel: #15120c;
+      --bg-elevated: #1f1a11;
+      --bg-input: #100d09;
+      --border-subtle: rgba(245, 185, 66, 0.16);
+      --border-strong: rgba(245, 185, 66, 0.34);
+      --text-primary: #f7e7c4;
+      --text-secondary: rgba(247, 231, 196, 0.74);
+      --text-muted: rgba(247, 231, 196, 0.45);
+      --grid-dot: rgba(245, 185, 66, 0.15);
+      --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.6);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: var(--base-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ==========================================================================
+       2. LAYOUT SHELL: TOPBAR + SIDEBAR + WORKSPACE STAGE + SLIDE DRAWERS
+       ========================================================================== */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Top Bar */
+    .topbar {
+      height: 54px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      gap: 10px;
+      flex-shrink: 0;
+      z-index: 40;
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-primary);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: -0.5px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .offline-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: #10b981;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+
+    .offline-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #10b981;
+      animation: pulseDot 2.2s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    /* View Mode Switcher Tabs */
+    .view-switcher {
+      display: flex;
+      align-items: center;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .view-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .view-btn:hover {
+      color: var(--text-primary);
+      background: var(--bg-elevated);
+    }
+
+    .view-btn.active {
+      background: var(--accent-primary);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Topbar Right Actions */
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: var(--accent-primary);
+      border-color: var(--accent-primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-icon {
+      padding: 6px 8px;
+    }
+
+    /* Main Workspace Body */
+    .workspace-body {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      position: relative;
+    }
+
+    /* Left Tree Sidebar */
+    .sidebar {
+      width: 270px;
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      transition: width 0.22s ease, transform 0.22s ease;
+      z-index: 30;
+    }
+
+    .sidebar.collapsed {
+      width: 0;
+      overflow: hidden;
+      border-right: none;
+    }
+
+    .sidebar-header {
+      padding: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .search-box {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      outline: none;
+    }
+
+    .search-box:focus {
+      border-color: var(--accent-rigor);
+    }
+
+    .track-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .filter-chip {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 3px 7px;
+      border-radius: 4px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .filter-chip.active {
+      background: var(--text-primary);
+      color: var(--bg-app);
+      font-weight: 700;
+    }
+
+    .tree-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+    }
+
+    .tree-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      transition: background 0.12s ease, color 0.12s ease;
+      user-select: none;
+    }
+
+    .tree-item:hover {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+
+    .tree-item.selected {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-weight: 600;
+      box-shadow: inset 3px 0 0 var(--accent-primary);
+    }
+
+    .tree-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .tree-label {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tree-phase-tag {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--text-muted);
+      background: var(--bg-input);
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+
+    .sidebar-footer {
+      padding: 10px 12px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    /* Main Content Stage */
+    .stage {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-app);
+    }
+
+    .view-pane {
+      display: none;
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+
+    .view-pane.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ==========================================================================
+       3. VIEW 1: SPATIAL SYSTEMS CANVAS (INTERACTIVE NODE & FLOW GRAPH)
+       ========================================================================== */
+    .canvas-viewport {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      cursor: grab;
+      background-image: radial-gradient(var(--grid-dot) 1.25px, transparent 1.25px);
+      background-size: 28px 28px;
+    }
+
+    .canvas-viewport:active {
+      cursor: grabbing;
+    }
+
+    .canvas-world {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4000px;
+      height: 3000px;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    .canvas-edges-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    @keyframes flowDash {
+      to {
+        stroke-dashoffset: -32;
+      }
+    }
+
+    .edge-path {
+      fill: none;
+      transition: opacity 0.25s ease, stroke-width 0.25s ease;
+    }
+
+    .edge-parent {
+      stroke: var(--border-strong);
+      stroke-width: 2;
+    }
+
+    .edge-link {
+      stroke: var(--accent-rigor);
+      stroke-width: 2;
+      stroke-dasharray: 6 6;
+      animation: flowDash 1.4s linear infinite;
+    }
+
+    .edge-highlighted {
+      stroke: var(--accent-riot) !important;
+      stroke-width: 3 !important;
+      opacity: 1 !important;
+    }
+
+    .edge-dimmed {
+      opacity: 0.12 !important;
+    }
+
+    /* Spatial Node Card */
+    .sys-node {
+      position: absolute;
+      width: 248px;
+      background: var(--bg-elevated);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      box-shadow: var(--shadow-card);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.25s ease, transform 0.15s ease;
+    }
+
+    .sys-node:hover {
+      border-color: var(--border-strong);
+      z-index: 15;
+    }
+
+    .sys-node.selected {
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 2px var(--accent-primary), var(--shadow-card);
+      z-index: 20;
+    }
+
+    .sys-node.dimmed {
+      opacity: 0.22;
+    }
+
+    .node-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .node-track-pill {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .node-age-pill {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--text-muted);
+    }
+
+    .node-title {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text-primary);
+      line-height: 1.25;
+      margin-bottom: 5px;
+    }
+
+    .node-summary {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Anti-Freeze Calm Mode hides node summaries on canvas */
+    body.calm-mode .node-summary,
+    body.calm-mode .node-age-pill {
+      display: none;
+    }
+
+    /* Node Connection Ports */
+    .node-port {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--bg-panel);
+      border: 2px solid var(--accent-rigor);
+      cursor: crosshair;
+      opacity: 0;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .sys-node:hover .node-port,
+    body.connect-mode .node-port {
+      opacity: 1;
+    }
+
+    .node-port:hover {
+      transform: scale(1.35);
+      background: var(--accent-riot);
+      border-color: #fff;
+    }
+
+    .port-out {
+      right: -6px;
+      top: 50%;
+      margin-top: -6px;
+    }
+
+    .port-in {
+      left: -6px;
+      top: 50%;
+      margin-top: -6px;
+    }
+
+    /* Floating Canvas Controls HUD */
+    .canvas-hud {
+      position: absolute;
+      bottom: 16px;
+      left: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      padding: 6px 8px;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-card);
+      z-index: 25;
+    }
+
+    .canvas-hint-banner {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    /* ==========================================================================
+       4. VIEW 2: HUMAN LIFE-PHASE MATRIX (DEVELOPMENTAL SWIMLANES)
+       ========================================================================== */
+    .matrix-container {
+      flex: 1;
+      overflow: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .parallel-banner {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--accent-riot);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .parallel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent-riot);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+
+    .parallel-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 10px;
+    }
+
+    .swimlanes-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(230px, 1fr));
+      gap: 14px;
+      flex: 1;
+      min-height: 420px;
+    }
+
+    .swimlane {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .swimlane-head {
+      padding: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+    }
+
+    .swimlane-phase {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--accent-rigor);
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .swimlane-title {
+      font-weight: 700;
+      font-size: 13.5px;
+      margin-top: 2px;
+    }
+
+    .swimlane-body {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .phase-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+
+    .phase-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent-primary);
+    }
+
+    /* ==========================================================================
+       5. VIEW 3: HIERARCHICAL TREE DRILL-DOWN EXPLORER
+       ========================================================================== */
+    .hierarchy-scroll {
+      flex: 1;
+      overflow: auto;
+      padding: 24px;
+    }
+
+    .tree-branch {
+      margin-left: 24px;
+      padding-left: 18px;
+      border-left: 1.5px dashed var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .tree-branch.collapsed {
+      display: none;
+    }
+
+    .hier-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      max-width: 680px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      transition: border-color 0.15s ease;
+    }
+
+    .hier-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    /* ==========================================================================
+       6. VIEW 4: SPLIT MARKDOWN & BLUEPRINT STUDIO (NOTION / OBSIDIAN MODE)
+       ========================================================================== */
+    .studio-split {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 0;
+    }
+
+    @media (max-width: 900px) {
+      .studio-split {
+        grid-template-columns: 1fr;
+      }
+      .studio-preview-pane {
+        display: none;
+      }
+      .studio-split.show-preview .studio-editor-pane {
+        display: none;
+      }
+      .studio-split.show-preview .studio-preview-pane {
+        display: flex;
+      }
+    }
+
+    .studio-editor-pane,
+    .studio-preview-pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .studio-editor-pane {
+      border-right: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+    }
+
+    .studio-toolbar {
+      padding: 8px 14px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .md-textarea {
+      flex: 1;
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.65;
+      padding: 18px 22px;
+      resize: none;
+      outline: none;
+    }
+
+    .studio-preview-pane {
+      background: var(--bg-app);
+      overflow-y: auto;
+      padding: 24px 28px;
+    }
+
+    /* Rendered Markdown Typography */
+    .md-render h1 { font-size: 24px; font-weight: 800; margin-bottom: 12px; letter-spacing: -0.02em; }
+    .md-render h2 { font-size: 18px; font-weight: 700; margin: 20px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--border-subtle); }
+    .md-render h3 { font-size: 15px; font-weight: 700; margin: 16px 0 6px; color: var(--accent-rigor); }
+    .md-render p { margin-bottom: 12px; color: var(--text-secondary); line-height: 1.68; }
+    .md-render ul, .md-render ol { margin: 0 0 14px 20px; color: var(--text-secondary); }
+    .md-render li { margin-bottom: 5px; }
+    .md-render blockquote {
+      border-left: 3px solid var(--accent-riot);
+      background: var(--bg-panel);
+      padding: 10px 14px;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      margin: 12px 0;
+      font-style: italic;
+      color: var(--text-primary);
+    }
+    .md-render pre {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      overflow-x: auto;
+      margin: 12px 0;
+    }
+    .md-render code {
+      font-family: var(--font-mono);
+      background: var(--bg-panel);
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+    .wikilink {
+      color: var(--accent-rigor);
+      font-family: var(--font-mono);
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+    }
+    .wikilink:hover {
+      color: var(--accent-riot);
+    }
+
+    /* ==========================================================================
+       7. SLIDE-OVER INSPECTOR DRAWER & PERSONALIZATION DRAWER
+       ========================================================================== */
+    .drawer {
+      position: fixed;
+      top: 54px;
+      right: 0;
+      bottom: 0;
+      width: 410px;
+      max-width: 94vw;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border-strong);
+      box-shadow: -12px 0 36px rgba(0, 0, 0, 0.45);
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .field-input, .field-select, .field-textarea {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      outline: none;
+    }
+
+    .field-input:focus, .field-select:focus, .field-textarea:focus {
+      border-color: var(--accent-rigor);
+    }
+
+    /* Command Palette Modal (Ctrl/Cmd + K) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      z-index: 80;
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 12vh;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .cmd-box {
+      width: 560px;
+      max-width: 92vw;
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+    }
+
+    .cmd-input {
+      width: 100%;
+      padding: 15px 18px;
+      background: var(--bg-elevated);
+      border: none;
+      border-bottom: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .cmd-results {
+      max-height: 320px;
+      overflow-y: auto;
+      padding: 8px;
+    }
+
+    .cmd-item {
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+
+    .cmd-item:hover, .cmd-item.active {
+      background: var(--accent-primary);
+      color: #ffffff;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--accent-rigor);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-card);
+      z-index: 90;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 768px) {
+      .sidebar {
+        position: fixed;
+        top: 54px;
+        bottom: 0;
+        left: 0;
+        box-shadow: 12px 0 32px rgba(0,0,0,0.5);
+      }
+      .brand-title {
+        display: none;
+      }
+      .view-btn span.label-text {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="drop-zone">
+    <!-- ======================================================================
+         TOP NAVIGATION & MULTI-LENS CONTROLLER
+         ====================================================================== -->
+    <header class="topbar">
+      <div class="brand-cluster">
+        <button type="button" class="btn btn-icon" id="toggle-sidebar-btn" title="Toggle Tree Sidebar">
+          &#9776;
+        </button>
+        <div class="brand-badge">NGI</div>
+        <span class="brand-title">SYSTEMS ARCHITECT</span>
+        <span class="offline-pill" title="100% Local-First & Offline Ready">
+          <span class="offline-dot"></span>
+          <span>OFFLINE SYNC</span>
+        </span>
+      </div>
+
+      <!-- 4 Live Synchronized Lenses -->
+      <nav class="view-switcher" role="tablist" aria-label="Architecture Lenses">
+        <button type="button" class="view-btn active" data-view="canvas" title="Spatial Node & Flow Canvas">
+          <span>&#9678;</span> <span class="label-text">Spatial Canvas</span>
+        </button>
+        <button type="button" class="view-btn" data-view="matrix" title="Human Life-Phase Matrix">
+          <span>&#9707;</span> <span class="label-text">Life Phases</span>
+        </button>
+        <button type="button" class="view-btn" data-view="hierarchy" title="Hierarchical Drill-Down Explorer">
+          <span>&#9783;</span> <span class="label-text">Hierarchy</span>
+        </button>
+        <button type="button" class="view-btn" data-view="studio" title="Split Markdown & Blueprint Studio">
+          <span>&#9998;</span> <span class="label-text">MD Studio</span>
+        </button>
+      </nav>
+
+      <!-- Utility & Personalization Controls -->
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-primary" id="new-node-btn" title="Create New Element">
+          + Node
+        </button>
+        <button type="button" class="btn" id="cmd-palette-btn" title="Quick Search & Command (Ctrl+K)">
+          &#8984;K
+        </button>
+        <button type="button" class="btn" id="folder-sync-btn" title="Sync Directly With Local .md Folder (Zero Git Commits)">
+          &#128193; Local Folder
+        </button>
+        <button type="button" class="btn" id="personalize-btn" title="Customize UI, Theme & Cognitive Load">
+          &#9881; UI
+        </button>
+      </div>
+    </header>
+
+    <!-- ======================================================================
+         MAIN WORKSPACE BODY
+         ====================================================================== -->
+    <div class="workspace-body">
+      
+      <!-- LEFT HIERARCHICAL TREE SIDEBAR -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+          <input type="text" class="search-box" id="sidebar-search" placeholder="Filter nodes, tags, phases..." />
+          <div class="track-filter-bar" id="track-filters">
+            <button type="button" class="filter-chip active" data-track="ALL">ALL</button>
+            <button type="button" class="filter-chip" data-track="UMBRELLA">VISION</button>
+            <button type="button" class="filter-chip" data-track="RIOT_RIGOR">R&amp;R</button>
+            <button type="button" class="filter-chip" data-track="CORE_CATALYST">C&amp;C</button>
+            <button type="button" class="filter-chip" data-track="FRICTION_FORGE">F&amp;F</button>
+            <button type="button" class="filter-chip" data-track="INDUSTRY">NEXUS/IND</button>
+          </div>
+        </div>
+
+        <div class="tree-scroll" id="sidebar-tree"></div>
+
+        <div class="sidebar-footer">
+          <span id="node-count-label">12 NODES</span>
+          <span id="sync-status-label">SAVED LOCALLY</span>
+        </div>
+      </aside>
+
+      <!-- CENTER MULTI-VIEW STAGE -->
+      <main class="stage">
+        
+        <!-- LENS 1: SPATIAL SYSTEMS CANVAS -->
+        <section class="view-pane active" id="view-canvas">
+          <div class="canvas-hint-banner" id="canvas-hint">
+            DRAG NODES TO ORGANIZE &bull; CLICK TO INSPECT/EDIT &bull; DRAG PORT TO CONNECT &bull; SCROLL TO ZOOM
+          </div>
+
+          <div class="canvas-viewport" id="canvas-viewport">
+            <div class="canvas-world" id="canvas-world">
+              <svg class="canvas-edges-svg" id="canvas-edges-svg"></svg>
+              <div id="canvas-nodes-layer"></div>
+            </div>
+          </div>
+
+          <div class="canvas-hud">
+            <button type="button" class="btn" id="zoom-out-btn" title="Zoom Out">&minus;</button>
+            <span id="zoom-readout" style="font-family:var(--font-mono);font-size:11px;padding:0 6px;">100%</span>
+            <button type="button" class="btn" id="zoom-in-btn" title="Zoom In">+</button>
+            <button type="button" class="btn" id="reset-view-btn" title="Center Architecture">Fit</button>
+            <button type="button" class="btn" id="toggle-snap-btn" title="Toggle Grid Snap">Snap: ON</button>
+            <button type="button" class="btn" id="toggle-calm-btn" title="Anti-Freeze Calm Mode">Calm: OFF</button>
+          </div>
+        </section>
+
+        <!-- LENS 2: HUMAN LIFE-PHASE MATRIX -->
+        <section class="view-pane" id="view-matrix">
+          <div class="matrix-container" id="matrix-container"></div>
+        </section>
+
+        <!-- LENS 3: HIERARCHICAL DRILL-DOWN EXPLORER -->
+        <section class="view-pane" id="view-hierarchy">
+          <div class="hierarchy-scroll" id="hierarchy-container"></div>
+        </section>
+
+        <!-- LENS 4: SPLIT MARKDOWN & BLUEPRINT STUDIO -->
+        <section class="view-pane" id="view-studio">
+          <div class="studio-split" id="studio-split">
+            <div class="studio-editor-pane">
+              <div class="studio-toolbar">
+                <span id="studio-doc-badge" style="font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--accent-rigor);margin-right:auto;">
+                  EDITING: NGI ROOT
+                </span>
+                <button type="button" class="btn" data-md-insert="## ">H2</button>
+                <button type="button" class="btn" data-md-insert="- ">List</button>
+                <button type="button" class="btn" data-md-insert="> ">Thesis</button>
+                <button type="button" class="btn" data-md-insert="[[]]">[[Link]]</button>
+                <button type="button" class="btn" id="export-single-md-btn" title="Download This Document as .md">
+                  &darr; .md
+                </button>
+              </div>
+              <textarea class="md-textarea" id="studio-md-textarea" spellcheck="false" placeholder="Write Markdown with YAML frontmatter..."></textarea>
+            </div>
+
+            <div class="studio-preview-pane">
+              <div class="md-render" id="studio-md-preview"></div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- ======================================================================
+         RIGHT SLIDE-OVER NODE INSPECTOR & QUICK EDITOR DRAWER
+         ====================================================================== -->
+    <aside class="drawer" id="inspector-drawer" aria-label="Node Properties Inspector">
+      <div class="drawer-head">
+        <span style="font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:0.05em;">
+          NODE SPECIFICATION
+        </span>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn" id="open-in-studio-btn">Open in MD Studio</button>
+          <button type="button" class="btn btn-icon" id="close-inspector-btn">&times;</button>
+        </div>
+      </div>
+
+      <div class="drawer-body">
+        <div class="field-group">
+          <label class="field-label" for="insp-title">Element Title</label>
+          <input type="text" class="field-input" id="insp-title" />
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="field-group">
+            <label class="field-label" for="insp-track">Track / Pillar</label>
+            <select class="field-select" id="insp-track">
+              <option value="UMBRELLA">Umbrella Vision</option>
+              <option value="RIOT_RIGOR">Riot &amp; Rigor (Spearhead)</option>
+              <option value="CORE_CATALYST">Core &amp; Catalyst (Young Minds)</option>
+              <option value="FRICTION_FORGE">Friction &amp; Forge (Engineering)</option>
+              <option value="INDUSTRY">NEXUS / Industry / Hubs</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="insp-phase">Human Life Phase</label>
+            <select class="field-select" id="insp-phase">
+              <option value="PARALLEL">Parallel (All Ages / Immediate)</option>
+              <option value="PHASE_0">Phase 0: Early Childhood (K–4)</option>
+              <option value="PHASE_1">Phase 1: Youth Builders (7–16)</option>
+              <option value="PHASE_2">Phase 2: Teen Flash (#Resurrection)</option>
+              <option value="PHASE_3">Phase 3: Pre-Uni (#InitiationSequence)</option>
+              <option value="PHASE_4">Phase 4: Sovereign Craft (16+ / Industry)</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="field-group">
+            <label class="field-label" for="insp-parent">Parent Node</label>
+            <select class="field-select" id="insp-parent"></select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="insp-age">Age / Scope Tag</label>
+            <input type="text" class="field-input" id="insp-age" placeholder="e.g. Ages 5-10 / K-4" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="insp-summary">Core Purpose (1–2 Lines)</label>
+          <textarea class="field-textarea" id="insp-summary" rows="2"></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Downstream / Cross-System Links (Click to Toggle)</label>
+          <div id="insp-links-list" style="display:flex;flex-wrap:wrap;gap:5px;max-height:110px;overflow-y:auto;padding:6px;background:var(--bg-input);border:1px solid var(--border-subtle);border-radius:6px;"></div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="insp-body">Markdown Notes &amp; Architecture Details</label>
+          <textarea class="field-textarea" id="insp-body" rows="8" style="font-family:var(--font-mono);font-size:12px;"></textarea>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid var(--border-subtle);">
+          <button type="button" class="btn" id="delete-node-btn" style="color:var(--accent-riot);border-color:rgba(230,57,38,0.35);">
+            Delete Element
+          </button>
+          <button type="button" class="btn btn-primary" id="done-inspector-btn">
+            Done
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ======================================================================
+         UI PERSONALIZATION & PORTABILITY DRAWER
+         ====================================================================== -->
+    <aside class="drawer" id="personalize-drawer" aria-label="UI Personalization & Data Sync">
+      <div class="drawer-head">
+        <span style="font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:0.05em;">
+          COGNITIVE UI &amp; PORTABILITY
+        </span>
+        <button type="button" class="btn btn-icon" id="close-personalize-btn">&times;</button>
+      </div>
+
+      <div class="drawer-body">
+        <div class="field-group">
+          <label class="field-label">Visual Theme</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+            <button type="button" class="btn theme-choice" data-theme-val="obsidian">Obsidian</button>
+            <button type="button" class="btn theme-choice" data-theme-val="daylight">Daylight</button>
+            <button type="button" class="btn theme-choice" data-theme-val="amber">Amber</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="font-scale-range">Text Scale (<span id="font-scale-val">14px</span>)</label>
+          <input type="range" id="font-scale-range" min="12" max="18" value="14" style="accent-color:var(--accent-primary);" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Anti-Brain-Freeze Controls</label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;">
+            <input type="checkbox" id="chk-isolate-hover" checked />
+            <span>Dim unrelated nodes when hovering/selecting</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;margin-top:4px;">
+            <input type="checkbox" id="chk-calm-cards" />
+            <span>Minimalist cards (hide dense descriptions on canvas)</span>
+          </label>
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--border-subtle);" />
+
+        <div class="field-group">
+          <label class="field-label">Reproducible Markdown &amp; Backup Portability</label>
+          <p style="font-size:11.5px;color:var(--text-secondary);margin-bottom:6px;">
+            Import or export clean Markdown files with YAML frontmatter, or sync directly with a local folder on your PC without touching Git commits.
+          </p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button type="button" class="btn" id="import-md-btn">&uarr; Import .md / .json</button>
+            <button type="button" class="btn" id="export-bundle-btn">&darr; Export Snapshot</button>
+          </div>
+          <input type="file" id="file-import-input" multiple accept=".md,.markdown,.txt,.json" style="display:none;" />
+        </div>
+
+        <div class="field-group" style="margin-top:auto;padding-top:14px;border-top:1px solid var(--border-subtle);">
+          <button type="button" class="btn" id="reset-default-btn" style="justify-content:center;color:var(--accent-riot);">
+            Reset to Default NGI / Baltistan Blueprint
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ======================================================================
+         QUICK COMMAND PALETTE MODAL (CTRL/CMD + K)
+         ====================================================================== -->
+    <div class="modal-backdrop" id="cmd-modal">
+      <div class="cmd-box">
+        <input type="text" class="cmd-input" id="cmd-input" placeholder="Jump to node, create new element, or switch view..." />
+        <div class="cmd-results" id="cmd-results"></div>
+      </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <!-- ========================================================================
+       EMBEDDED JAVASCRIPT ENGINE: DATA MODEL, YAML/MD PARSER, CANVAS & SYNC
+       ======================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ----------------------------------------------------------------------
+         1. TRACK METADATA & COLOR TOKENS
+         ---------------------------------------------------------------------- */
+      const TRACK_META = {
+        UMBRELLA: { label: 'VISION ENGINE', color: '#f4f1ea', badgeBg: 'rgba(244,241,234,0.14)' },
+        RIOT_RIGOR: { label: 'RIOT & RIGOR', color: '#e63926', badgeBg: 'rgba(230,57,38,0.18)' },
+        CORE_CATALYST: { label: 'CORE & CATALYST', color: '#10b981', badgeBg: 'rgba(16,185,129,0.18)' },
+        FRICTION_FORGE: { label: 'FRICTION & FORGE', color: '#f59e0b', badgeBg: 'rgba(245,158,11,0.18)' },
+        INDUSTRY: { label: 'NEXUS / INDUSTRY', color: '#38bdf8', badgeBg: 'rgba(56,189,248,0.18)' }
+      };
+
+      const PHASE_COLUMNS = [
+        { id: 'PHASE_0', tag: 'PHASE 0 // K–4', title: 'Early Childhood & Core' },
+        { id: 'PHASE_1', tag: 'PHASE 1 // AGES 7–16', title: 'Youth Builders & Forge' },
+        { id: 'PHASE_2', tag: 'PHASE 2 // TEENS', title: '#Resurrection Flash' },
+        { id: 'PHASE_3', tag: 'PHASE 3 // PRE-UNI', title: '#theInitiationSequence' },
+        { id: 'PHASE_4', tag: 'PHASE 4 // 16+ SOVEREIGN', title: 'Industry & Innovation Hubs' }
+      ];
+
+      /* ----------------------------------------------------------------------
+         2. PRELOADED NGI / RIOT & RIGOR / BALTISTAN SEED ARCHITECTURE
+         ---------------------------------------------------------------------- */
+      const DEFAULT_NODES = [
+        {
+          id: 'ngi-root',
+          title: 'NGI — Sovereign Vision Engine',
+          parent: '',
+          track: 'UMBRELLA',
+          phase: 'PARALLEL',
+          age_range: 'All Life Phases',
+          summary: 'Developing capable human beings across life phases & transforming Baltistan into a self-built innovation powerhouse.',
+          links_to: ['riot-rigor', 'core-catalyst', 'friction-forge', 'nexus-hub'],
+          x: 680,
+          y: 60,
+          body: `# NGI — The Overarching Vision Engine\n\n> We are not trying to make the existing education system slightly better. We are trying to understand what developing a human being should actually look like, then build systems around that understanding.\n\n## Core Mandate\n- **Human Life Systems:** Nurture personality, perspective, and real-world agency across distinct developmental phases rather than assigning arbitrary subjects to age brackets.\n- **Known By 16:** Every young person reaches age 16 known for a tangible craft, deep reasoning ability, or real-world contribution.\n- **The Baltistan Standard:** Build intrinsic innovation hubs and sovereign enterprises (**HIndustries**, **KEnterprises**) so visitors leave in awe of a self-reliant mountain civilization.\n\n## Connected Pillars\n- [[riot-rigor]] — Immediate spearhead breaking the cage today\n- [[core-catalyst]] — Young minds developmental foundation\n- [[friction-forge]] — Applied engineering & re-engineering\n- [[nexus-hub]] — Intermediate research & sovereign industry`
+        },
+        {
+          id: 'riot-rigor',
+          title: 'Riot & Rigor (R&R)',
+          parent: 'ngi-root',
+          track: 'RIOT_RIGOR',
+          phase: 'PARALLEL',
+          age_range: 'Immediate // Parallel',
+          summary: 'The spearhead of NGI. Riot against false paths and rote cages; Rigor with logic, first principles, and The Human Way.',
+          links_to: ['edriot-labs', 'resurrection', 'initiation-seq'],
+          x: 180,
+          y: 250,
+          body: `# Riot & Rigor (R&R) — The Spearhead\n\nR&R is the parallel **"break the cage"** engine running immediately across Baltistan and Pakistan.\n\n## Dual Operating System\n1. **RIOT:** Intellectual rebellion against unexamined dogma, passive obedience, and rote exam factories.\n2. **RIGOR:** Replacing dismantled assumptions with first-principles logic, empirical testing, and disciplined execution.\n\n## Active Arms\n- [[edriot-labs]] — K–6 research & anti-rote pedagogy\n- [[resurrection]] — High-intensity flash programs for teenagers\n- [[initiation-seq]] — Pre-university agency & transition bootcamps`
+        },
+        {
+          id: 'core-catalyst',
+          title: 'Core & Catalyst (C&C)',
+          parent: 'ngi-root',
+          track: 'CORE_CATALYST',
+          phase: 'PHASE_0',
+          age_range: 'Ages 5–10 (K–4)',
+          summary: 'Young Minds wing protecting innate cognitive core, parent-child co-learning, and phase-based early development.',
+          links_to: ['wildseeds', 'tinker-think', 'oddinary-lumora', 'friction-forge'],
+          x: 680,
+          y: 250,
+          body: `# Core & Catalyst (C&C)\n\nThe Young Minds wing of NGI focused on early childhood human development.\n\n## Foundational Principles\n- **Protect the Core:** Preserve natural curiosity and independent reasoning before rote schooling cages it.\n- **Parent-Child Learning:** Bring parents directly into the discovery environment alongside researchers and mentors.\n- **Bridge to Engineering:** Smoothly feeds curious 7–9 year olds into [[friction-forge]].`
+        },
+        {
+          id: 'friction-forge',
+          title: 'Friction & Forge (F&F)',
+          parent: 'ngi-root',
+          track: 'FRICTION_FORGE',
+          phase: 'PHASE_1',
+          age_range: 'Ages 7–16+ (Open-Ended)',
+          summary: 'Hands-on engineering & re-engineering side starting at Grade 2 and scaling past 16 without artificial ceilings.',
+          links_to: ['nexus-hub', 'hindustries'],
+          x: 1180,
+          y: 250,
+          body: `# Friction & Forge (F&F)\n\nWhere theory collides with physical reality. Starting at age 7 (Grade 2) and scaling continuously past age 16.\n\n## Why No Ceiling?\n- A 9-year-old and a 19-year-old can both work in the Forge—only the complexity of the engineering friction scales.\n- Feeds directly into [[nexus-hub]] and [[hindustries]].`
+        },
+        {
+          id: 'edriot-labs',
+          title: 'EdRiot Labs',
+          parent: 'riot-rigor',
+          track: 'RIOT_RIGOR',
+          phase: 'PHASE_0',
+          age_range: 'K–6 R&D Studio',
+          summary: 'K–6 research, experimentation, and pedagogical development engine under R&R Studio.',
+          links_to: ['core-catalyst', 'tinker-think'],
+          x: 60,
+          y: 470,
+          body: `# EdRiot Labs\n\nExperimental R&D studio designing anti-rote learning environments, diagnostic tools, and phase-based curricula for K–6 classrooms and community spaces.`
+        },
+        {
+          id: 'resurrection',
+          title: '#Resurrection',
+          parent: 'riot-rigor',
+          track: 'RIOT_RIGOR',
+          phase: 'PHASE_2',
+          age_range: 'Teenagers (13–17)',
+          summary: 'High-intensity flash programs waking teenagers up from passive schooling into self-directed agency.',
+          links_to: ['initiation-seq', 'friction-forge'],
+          x: 310,
+          y: 470,
+          body: `# #Resurrection\n\nShort, high-voltage flash interventions designed to jolt teenagers out of academic sleepwalking, confront them with real problems, and ignite personal craft before university conditioning locks in.`
+        },
+        {
+          id: 'initiation-seq',
+          title: '#theInitiationSequence',
+          parent: 'riot-rigor',
+          track: 'RIOT_RIGOR',
+          phase: 'PHASE_3',
+          age_range: 'Pre-University (17–19)',
+          summary: 'Intensive transition protocol equipping pre-university adults with first-principles thinking and real execution.',
+          links_to: ['nexus-hub'],
+          x: 190,
+          y: 670,
+          body: `# #theInitiationSequence\n\nA rite of passage for pre-university young adults—stripping away exam-driven helplessness and installing rigorous mental models, research discipline, and builder autonomy.`
+        },
+        {
+          id: 'wildseeds',
+          title: 'WildSeeds & Seed & Spark',
+          parent: 'core-catalyst',
+          track: 'CORE_CATALYST',
+          phase: 'PHASE_0',
+          age_range: 'Early Cohorts (K–4)',
+          summary: 'Young learner cohorts growing on their own terms outside manicured, artificial classroom cages.',
+          links_to: ['tinker-think'],
+          x: 560,
+          y: 470,
+          body: `# WildSeeds & Seed & Spark\n\n- **Seed & Spark:** Early awakening modules honoring innate human potential.\n- **WildSeeds:** Student cohorts nurtured to grow autonomously with deep local roots and boundless curiosity.`
+        },
+        {
+          id: 'tinker-think',
+          title: 'Tinker & Think',
+          parent: 'core-catalyst',
+          track: 'CORE_CATALYST',
+          phase: 'PHASE_0',
+          age_range: 'Ages 5–11',
+          summary: 'Tactile maker kits, physical curiosity labs, and deconstruction workshops for young explorers.',
+          links_to: ['friction-forge'],
+          x: 820,
+          y: 470,
+          body: `# Tinker & Think\n\nHands-on physical discovery labs where kids take real mechanisms apart, ask why they work, and build their own prototypes.`
+        },
+        {
+          id: 'oddinary-lumora',
+          title: 'Oddinary & Lumora',
+          parent: 'core-catalyst',
+          track: 'CORE_CATALYST',
+          phase: 'PHASE_1',
+          age_range: 'Ages 6–14',
+          summary: 'Oddinary lateral-thinking challenges paired with Lumora interactive visual storytelling & conceptual tools.',
+          links_to: [],
+          x: 690,
+          y: 670,
+          body: `# Oddinary & Lumora\n\n- **Oddinary:** Celebrates unconventional questions and non-linear problem solvers.\n- **Lumora:** Visual explainers, interactive stories, and conceptual tools built to make deep ideas intuitive.`
+        },
+        {
+          id: 'nexus-hub',
+          title: 'NEXUS',
+          parent: 'friction-forge',
+          track: 'INDUSTRY',
+          phase: 'PHASE_4',
+          age_range: '16+ Applied R&D',
+          summary: 'Applied re-engineering institute & intrinsic innovation hub bridging youth mastery to real industrial problems.',
+          links_to: ['hindustries'],
+          x: 1120,
+          y: 470,
+          body: `# NEXUS\n\nThe intermediate applied research and re-engineering institute where builders from [[friction-forge]] and [[initiation-seq]] tackle regional infrastructure, energy, software, and hardware challenges.`
+        },
+        {
+          id: 'hindustries',
+          title: 'HIndustries & KEnterprises',
+          parent: 'nexus-hub',
+          track: 'INDUSTRY',
+          phase: 'PHASE_4',
+          age_range: 'Sovereign Enterprise',
+          summary: 'Sovereign industrial & venture ecosystem turning Baltistan into a self-reliant technological powerhouse.',
+          links_to: [],
+          x: 1180,
+          y: 670,
+          body: `# HIndustries & KEnterprises\n\nThe long-horizon industrial and enterprise layer of NGI:\n- **HIndustries:** Sovereign manufacturing, hardware, and engineering systems.\n- **KEnterprises:** High-trust ventures founded by builders who grew through the NGI ecosystem.`
+        }
+      ];
+
+      /* ----------------------------------------------------------------------
+         3. APPLICATION STATE & STORAGE ENGINE
+         ---------------------------------------------------------------------- */
+      const STORAGE_KEY = 'ngi_systems_architect_v1';
+      const PREFS_KEY = 'ngi_systems_prefs_v1';
+
+      let state = {
+        nodes: [],
+        selectedId: 'ngi-root',
+        activeView: 'canvas',
+        trackFilter: 'ALL',
+        searchQuery: '',
+        zoom: 0.92,
+        panX: 30,
+        panY: 20,
+        snapToGrid: true,
+        calmMode: false,
+        isolateHover: true,
+        collapsedIds: {}
+      };
+
+      let dirHandle = null; // File System Access API directory handle
+
+      function loadState() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              state.nodes = parsed;
+            } else {
+              state.nodes = JSON.parse(JSON.stringify(DEFAULT_NODES));
+            }
+          } else {
+            state.nodes = JSON.parse(JSON.stringify(DEFAULT_NODES));
+          }
+
+          const prefs = localStorage.getItem(PREFS_KEY);
+          if (prefs) {
+            const p = JSON.parse(prefs);
+            if (p.theme) document.documentElement.setAttribute('data-theme', p.theme);
+            if (p.fontSize) {
+              document.documentElement.style.setProperty('--base-size', p.fontSize + 'px');
+              document.getElementById('font-scale-range').value = p.fontSize;
+              document.getElementById('font-scale-val').textContent = p.fontSize + 'px';
+            }
+            if (typeof p.isolateHover === 'boolean') {
+              state.isolateHover = p.isolateHover;
+              document.getElementById('chk-isolate-hover').checked = p.isolateHover;
+            }
+            if (typeof p.calmMode === 'boolean') {
+              state.calmMode = p.calmMode;
+              document.body.classList.toggle('calm-mode', p.calmMode);
+              document.getElementById('chk-calm-cards').checked = p.calmMode;
+              document.getElementById('toggle-calm-btn').textContent = 'Calm: ' + (p.calmMode ? 'ON' : 'OFF');
+            }
+          }
+        } catch (err) {
+          state.nodes = JSON.parse(JSON.stringify(DEFAULT_NODES));
+        }
+
+        if (!state.nodes.find(n => n.id === state.selectedId) && state.nodes.length) {
+          state.selectedId = state.nodes[0].id;
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.nodes));
+          document.getElementById('sync-status-label').textContent = dirHandle ? 'DISK + LOCAL SYNCED' : 'SAVED LOCALLY';
+        } catch (e) {
+          document.getElementById('sync-status-label').textContent = 'STORAGE FULL';
+        }
+      }
+
+      function savePrefs() {
+        const prefs = {
+          theme: document.documentElement.getAttribute('data-theme') || 'obsidian',
+          fontSize: document.getElementById('font-scale-range').value,
+          isolateHover: state.isolateHover,
+          calmMode: state.calmMode
+        };
+        localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toast._timer);
+        toast._timer = setTimeout(() => toast.classList.remove('show'), 2800);
+      }
+
+      /* ----------------------------------------------------------------------
+         4. YAML FRONTMATTER + MARKDOWN SERIALIZER & PARSER
+         ---------------------------------------------------------------------- */
+      function serializeNodeToMarkdown(node) {
+        const linksStr = (node.links_to || []).join(', ');
+        return [
+          '---',
+          `id: ${node.id}`,
+          `title: "${(node.title || '').replace(/"/g, '\\"')}"`,
+          `parent: ${node.parent || ''}`,
+          `track: ${node.track || 'UMBRELLA'}`,
+          `phase: ${node.phase || 'PARALLEL'}`,
+          `age_range: "${(node.age_range || '').replace(/"/g, '\\"')}"`,
+          `summary: "${(node.summary || '').replace(/"/g, '\\"')}"`,
+          `links_to: [${linksStr}]`,
+          `x: ${Math.round(node.x || 100)}`,
+          `y: ${Math.round(node.y || 100)}`,
+          '---',
+          '',
+          node.body || ''
+        ].join('\n');
+      }
+
+      function parseMarkdownToNode(rawText, fallbackId) {
+        const fmMatch = rawText.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+        const node = {
+          id: fallbackId || 'node-' + Date.now().toString(36),
+          title: fallbackId || 'Untitled Element',
+          parent: '',
+          track: 'UMBRELLA',
+          phase: 'PARALLEL',
+          age_range: '',
+          summary: '',
+          links_to: [],
+          x: 200 + Math.round(Math.random() * 300),
+          y: 200 + Math.round(Math.random() * 200),
+          body: rawText
+        };
+
+        if (fmMatch) {
+          const yamlLines = fmMatch[1].split(/\r?\n/);
+          node.body = fmMatch[2].trim();
+
+          yamlLines.forEach(line => {
+            const idx = line.indexOf(':');
+            if (idx === -1) return;
+            const key = line.slice(0, idx).trim();
+            let val = line.slice(idx + 1).trim();
+
+            if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+              val = val.slice(1, -1).replace(/\\"/g, '"');
+            }
+
+            if (key === 'id' && val) node.id = val;
+            else if (key === 'title') node.title = val;
+            else if (key === 'parent') node.parent = val;
+            else if (key === 'track' && TRACK_META[val]) node.track = val;
+            else if (key === 'phase') node.phase = val;
+            else if (key === 'age_range') node.age_range = val;
+            else if (key === 'summary') node.summary = val;
+            else if (key === 'x') node.x = parseInt(val, 10) || node.x;
+            else if (key === 'y') node.y = parseInt(val, 10) || node.y;
+            else if (key === 'links_to') {
+              const clean = val.replace(/^\[|\]$/g, '');
+              node.links_to = clean
+                ? clean.split(',').map(s => s.trim()).filter(Boolean)
+                : [];
+            }
+          });
+        } else {
+          // Extract first H1 if no YAML frontmatter
+          const h1 = rawText.match(/^#\s+(.+)$/m);
+          if (h1) node.title = h1[1].trim();
+        }
+
+        return node;
+      }
+
+      /* ----------------------------------------------------------------------
+         5. FILE SYSTEM ACCESS API (DIRECT LOCAL FOLDER SYNC — ZERO COMMITS)
+         ---------------------------------------------------------------------- */
+      async function syncSingleNodeToDisk(node) {
+        if (!dirHandle) return;
+        try {
+          const fileHandle = await dirHandle.getFileHandle(`${node.id}.md`, { create: true });
+          const writable = await fileHandle.createWritable();
+          await writable.write(serializeNodeToMarkdown(node));
+          await writable.close();
+          document.getElementById('sync-status-label').textContent = 'DISK SYNCED';
+        } catch (err) {
+          console.warn('Disk sync write failed:', err);
+        }
+      }
+
+      async function connectLocalFolder() {
+        if (!window.showDirectoryPicker) {
+          showToast('Your browser does not support direct Folder API. Use Import/Export .md instead.');
+          return;
+        }
+        try {
+          dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+          const importedNodes = [];
+          for await (const entry of dirHandle.values()) {
+            if (entry.kind === 'file' && entry.name.endsWith('.md')) {
+              const file = await entry.getFile();
+              const text = await file.text();
+              const baseId = entry.name.replace(/\.md$/i, '');
+              importedNodes.push(parseMarkdownToNode(text, baseId));
+            }
+          }
+
+          if (importedNodes.length > 0) {
+            state.nodes = importedNodes;
+            state.selectedId = state.nodes[0].id;
+            saveState();
+            renderAll();
+            showToast(`Loaded & synced ${importedNodes.length} .md files from local folder!`);
+          } else {
+            // Folder was empty: write current architecture out as real .md files!
+            for (const n of state.nodes) {
+              await syncSingleNodeToDisk(n);
+            }
+            showToast(`Initialized ${state.nodes.length} live .md files in your local folder!`);
+          }
+          document.getElementById('folder-sync-btn').innerHTML = '&#10003; Folder Live';
+        } catch (err) {
+          if (err.name !== 'AbortError') {
+            showToast('Folder access cancelled or blocked.');
+          }
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         6. LIGHTWEIGHT SAFE MARKDOWN-TO-HTML RENDERER WITH [[WIKILINKS]]
+         ---------------------------------------------------------------------- */
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function renderMarkdownHtml(mdText) {
+        if (!mdText) return '<p style="color:var(--text-muted);">No content yet.</p>';
+        const lines = mdText.split(/\r?\n/);
+        let html = '';
+        let inList = false;
+        let inCode = false;
+
+        function inlineFormat(txt) {
+          let out = escapeHtml(txt);
+          // Code spans
+          out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
+          // Bold & Italic
+          out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+          out = out.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+          // [[WikiLinks]]
+          out = out.replace(/\[\[([^\]]+)\]\]/g, (_, target) => {
+            const found = state.nodes.find(
+              n => n.id.toLowerCase() === target.trim().toLowerCase() ||
+                   n.title.toLowerCase() === target.trim().toLowerCase()
+            );
+            const targetId = found ? found.id : target.trim();
+            const label = found ? found.title : target.trim();
+            return `<span class="wikilink" data-jump-id="${escapeHtml(targetId)}">${escapeHtml(label)}</span>`;
+          });
+          return out;
+        }
+
+        for (let raw of lines) {
+          if (raw.trim().startsWith('```')) {
+            if (inList) { html += '</ul>'; inList = false; }
+            if (!inCode) {
+              inCode = true;
+              html += '<pre>';
+            } else {
+              inCode = false;
+              html += '</pre>';
+            }
+            continue;
+          }
+          if (inCode) {
+            html += escapeHtml(raw) + '\n';
+            continue;
+          }
+
+          const line = raw.trim();
+          if (!line) {
+            if (inList) { html += '</ul>'; inList = false; }
+            continue;
+          }
+
+          if (line.startsWith('### ')) {
+            if (inList) { html += '</ul>'; inList = false; }
+            html += `<h3>${inlineFormat(line.slice(4))}</h3>`;
+          } else if (line.startsWith('## ')) {
+            if (inList) { html += '</ul>'; inList = false; }
+            html += `<h2>${inlineFormat(line.slice(3))}</h2>`;
+          } else if (line.startsWith('# ')) {
+            if (inList) { html += '</ul>'; inList = false; }
+            html += `<h1>${inlineFormat(line.slice(2))}</h1>`;
+          } else if (line.startsWith('> ')) {
+            if (inList) { html += '</ul>'; inList = false; }
+            html += `<blockquote>${inlineFormat(line.slice(2))}</blockquote>`;
+          } else if (line.startsWith('- ') || line.startsWith('* ')) {
+            if (!inList) { html += '<ul>'; inList = true; }
+            html += `<li>${inlineFormat(line.slice(2))}</li>`;
+          } else {
+            if (inList) { html += '</ul>'; inList = false; }
+            html += `<p>${inlineFormat(line)}</p>`;
+          }
+        }
+
+        if (inList) html += '</ul>';
+        if (inCode) html += '</pre>';
+        return html;
+      }
+
+      /* ----------------------------------------------------------------------
+         7. RENDERERS FOR ALL 4 SYNCHRONIZED VIEWS + SIDEBAR
+         ---------------------------------------------------------------------- */
+      function getFilteredNodes() {
+        return state.nodes.filter(n => {
+          const matchesTrack = state.trackFilter === 'ALL' || n.track === state.trackFilter;
+          const q = state.searchQuery.toLowerCase();
+          const matchesQuery = !q ||
+            n.title.toLowerCase().includes(q) ||
+            (n.summary || '').toLowerCase().includes(q) ||
+            (n.age_range || '').toLowerCase().includes(q) ||
+            (n.body || '').toLowerCase().includes(q);
+          return matchesTrack && matchesQuery;
+        });
+      }
+
+      function renderSidebar() {
+        const container = document.getElementById('sidebar-tree');
+        const filtered = getFilteredNodes();
+        document.getElementById('node-count-label').textContent = `${filtered.length} / ${state.nodes.length} NODES`;
+
+        container.innerHTML = '';
+        filtered.forEach(node => {
+          const meta = TRACK_META[node.track] || TRACK_META.UMBRELLA;
+          const item = document.createElement('div');
+          item.className = 'tree-item' + (node.id === state.selectedId ? ' selected' : '');
+          item.innerHTML = `
+            <span class="tree-dot" style="background:${meta.color};"></span>
+            <span class="tree-label">${escapeHtml(node.title)}</span>
+            <span class="tree-phase-tag">${escapeHtml(node.age_range || node.phase)}</span>
+          `;
+          item.addEventListener('click', () => {
+            selectNode(node.id, true);
+          });
+          container.appendChild(item);
+        });
+      }
+
+      /* --- LENS 1: SPATIAL CANVAS --- */
+      function renderCanvas() {
+        const nodesLayer = document.getElementById('canvas-nodes-layer');
+        const edgesSvg = document.getElementById('canvas-edges-svg');
+        const world = document.getElementById('canvas-world');
+
+        world.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
+        document.getElementById('zoom-readout').textContent = Math.round(state.zoom * 100) + '%';
+
+        const visibleNodes = getFilteredNodes();
+        const visibleIds = new Set(visibleNodes.map(n => n.id));
+
+        nodesLayer.innerHTML = '';
+        visibleNodes.forEach(node => {
+          const meta = TRACK_META[node.track] || TRACK_META.UMBRELLA;
+          const card = document.createElement('div');
+          card.className = 'sys-node' + (node.id === state.selectedId ? ' selected' : '');
+          card.dataset.nodeId = node.id;
+          card.style.left = node.x + 'px';
+          card.style.top = node.y + 'px';
+          card.style.borderTop = `3px solid ${meta.color}`;
+
+          card.innerHTML = `
+            <div class="node-port port-in" data-port="in" data-node-id="${node.id}" title="Drop link here"></div>
+            <div class="node-top-bar">
+              <span class="node-track-pill" style="color:${meta.color};background:${meta.badgeBg};">${meta.label}</span>
+              <span class="node-age-pill">${escapeHtml(node.age_range || '')}</span>
+            </div>
+            <div class="node-title">${escapeHtml(node.title)}</div>
+            <div class="node-summary">${escapeHtml(node.summary || '')}</div>
+            <div class="node-port port-out" data-port="out" data-node-id="${node.id}" title="Drag to connect to another element"></div>
+          `;
+
+          // Hover isolation ("Anti-Brain-Freeze")
+          card.addEventListener('mouseenter', () => {
+            if (state.isolateHover) applyFocusIsolation(node.id);
+          });
+          card.addEventListener('mouseleave', () => {
+            if (state.isolateHover) applyFocusIsolation(null);
+          });
+
+          nodesLayer.appendChild(card);
+        });
+
+        renderCanvasEdges(visibleNodes, visibleIds);
+      }
+
+      function renderCanvasEdges(visibleNodes, visibleIds) {
+        const edgesSvg = document.getElementById('canvas-edges-svg');
+        let svgMarkup = '';
+
+        const nodeMap = {};
+        visibleNodes.forEach(n => { nodeMap[n.id] = n; });
+
+        visibleNodes.forEach(node => {
+          // 1. Structural Parent -> Child Edge (Vertical/Hierarchical Bezier)
+          if (node.parent && visibleIds.has(node.parent) && nodeMap[node.parent]) {
+            const p = nodeMap[node.parent];
+            const x1 = p.x + 124;
+            const y1 = p.y + 92;
+            const x2 = node.x + 124;
+            const y2 = node.y;
+            const midY = (y1 + y2) / 2;
+            const d = `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`;
+            svgMarkup += `<path class="edge-path edge-parent" data-from="${p.id}" data-to="${node.id}" d="${d}" />`;
+          }
+
+          // 2. Cross-System Feed Edge (links_to — Horizontal/Flow Animated Bezier)
+          (node.links_to || []).forEach(targetId => {
+            if (visibleIds.has(targetId) && nodeMap[targetId] && targetId !== node.parent) {
+              const t = nodeMap[targetId];
+              const x1 = node.x + 248;
+              const y1 = node.y + 46;
+              const x2 = t.x;
+              const y2 = t.y + 46;
+              const dx = Math.max(60, Math.abs(x2 - x1) * 0.45);
+              const d = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+              svgMarkup += `<path class="edge-path edge-link" data-from="${node.id}" data-to="${t.id}" d="${d}" />`;
+            }
+          });
+        });
+
+        edgesSvg.innerHTML = svgMarkup;
+      }
+
+      function applyFocusIsolation(focusId) {
+        const cards = document.querySelectorAll('.sys-node');
+        const edges = document.querySelectorAll('.edge-path');
+
+        if (!focusId) {
+          cards.forEach(c => c.classList.remove('dimmed'));
+          edges.forEach(e => e.classList.remove('edge-highlighted', 'edge-dimmed'));
+          return;
+        }
+
+        const connectedIds = new Set([focusId]);
+        edges.forEach(e => {
+          const from = e.getAttribute('data-from');
+          const to = e.getAttribute('data-to');
+          if (from === focusId || to === focusId) {
+            connectedIds.add(from);
+            connectedIds.add(to);
+            e.classList.add('edge-highlighted');
+            e.classList.remove('edge-dimmed');
+          } else {
+            e.classList.remove('edge-highlighted');
+            e.classList.add('edge-dimmed');
+          }
+        });
+
+        cards.forEach(c => {
+          const id = c.dataset.nodeId;
+          c.classList.toggle('dimmed', !connectedIds.has(id));
+        });
+      }
+
+      /* --- LENS 2: HUMAN LIFE-PHASE MATRIX --- */
+      function renderMatrix() {
+        const container = document.getElementById('matrix-container');
+        const filtered = getFilteredNodes();
+
+        const parallelNodes = filtered.filter(n => n.phase === 'PARALLEL');
+
+        let html = `
+          <div class="parallel-banner">
+            <div class="parallel-header">
+              <span>CONTINUOUS PARALLEL TRACKS // IMMEDIATE EXECUTION ACROSS ALL AGES</span>
+              <span>${parallelNodes.length} ACTIVE ENGINES</span>
+            </div>
+            <div class="parallel-cards">
+              ${parallelNodes.map(n => {
+                const meta = TRACK_META[n.track] || TRACK_META.UMBRELLA;
+                return `
+                  <div class="phase-card" data-select-id="${n.id}" style="border-left:3px solid ${meta.color};">
+                    <div style="font-family:var(--font-mono);font-size:10px;color:${meta.color};font-weight:700;">${meta.label}</div>
+                    <div style="font-weight:700;font-size:13.5px;margin:2px 0;">${escapeHtml(n.title)}</div>
+                    <div style="font-size:11.5px;color:var(--text-secondary);">${escapeHtml(n.summary || '')}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="swimlanes-grid">
+            ${PHASE_COLUMNS.map(col => {
+              const colNodes = filtered.filter(n => n.phase === col.id);
+              return `
+                <div class="swimlane">
+                  <div class="swimlane-head">
+                    <div class="swimlane-phase">${col.tag}</div>
+                    <div class="swimlane-title">${col.title}</div>
+                  </div>
+                  <div class="swimlane-body">
+                    ${colNodes.length === 0
+                      ? `<div style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);padding:12px 4px;">No elements assigned yet.</div>`
+                      : colNodes.map(n => {
+                          const meta = TRACK_META[n.track] || TRACK_META.UMBRELLA;
+                          return `
+                            <div class="phase-card" data-select-id="${n.id}" style="border-top:3px solid ${meta.color};">
+                              <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:9.5px;color:${meta.color};font-weight:700;">
+                                <span>${meta.label}</span>
+                                <span style="color:var(--text-muted);">${escapeHtml(n.age_range || '')}</span>
+                              </div>
+                              <div style="font-weight:700;font-size:13px;margin:4px 0;">${escapeHtml(n.title)}</div>
+                              <div style="font-size:11.5px;color:var(--text-secondary);line-height:1.4;">${escapeHtml(n.summary || '')}</div>
+                            </div>
+                          `;
+                        }).join('')
+                    }
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+        container.innerHTML = html;
+        container.querySelectorAll('[data-select-id]').forEach(el => {
+          el.addEventListener('click', () => selectNode(el.getAttribute('data-select-id'), true));
+        });
+      }
+
+      /* --- LENS 3: HIERARCHICAL DRILL-DOWN EXPLORER --- */
+      function renderHierarchy() {
+        const container = document.getElementById('hierarchy-container');
+        const allIds = new Set(state.nodes.map(n => n.id));
+        const roots = state.nodes.filter(n => !n.parent || !allIds.has(n.parent));
+
+        function buildBranchHtml(node) {
+          const children = state.nodes.filter(n => n.parent === node.id);
+          const meta = TRACK_META[node.track] || TRACK_META.UMBRELLA;
+          const isCollapsed = !!state.collapsedIds[node.id];
+
+          return `
+            <div class="hier-item-wrap">
+              <div class="hier-card" style="border-left:4px solid ${meta.color};">
+                <div style="flex:1;cursor:pointer;" data-hier-select="${node.id}">
+                  <div style="display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:10px;margin-bottom:4px;">
+                    <span style="color:${meta.color};font-weight:700;">${meta.label}</span>
+                    <span style="color:var(--text-muted);">&bull; ${escapeHtml(node.age_range || node.phase)}</span>
+                  </div>
+                  <div style="font-weight:700;font-size:15px;">${escapeHtml(node.title)}</div>
+                  <div style="font-size:12.5px;color:var(--text-secondary);margin-top:4px;">${escapeHtml(node.summary || '')}</div>
+                </div>
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <button type="button" class="btn" data-add-child="${node.id}" title="Add Sub-Element">+ Sub</button>
+                  ${children.length > 0
+                    ? `<button type="button" class="btn" data-toggle-branch="${node.id}">${isCollapsed ? `+ ${children.length}` : '−'}</button>`
+                    : ''
+                  }
+                </div>
+              </div>
+              ${children.length > 0
+                ? `<div class="tree-branch ${isCollapsed ? 'collapsed' : ''}">
+                    ${children.map(c => buildBranchHtml(c)).join('')}
+                   </div>`
+                : ''
+              }
+            </div>
+          `;
+        }
+
+        container.innerHTML = `<div style="display:flex;flex-direction:column;gap:18px;">${roots.map(r => buildBranchHtml(r)).join('')}</div>`;
+
+        container.querySelectorAll('[data-hier-select]').forEach(el => {
+          el.addEventListener('click', () => selectNode(el.getAttribute('data-hier-select'), true));
+        });
+        container.querySelectorAll('[data-toggle-branch]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = btn.getAttribute('data-toggle-branch');
+            state.collapsedIds[id] = !state.collapsedIds[id];
+            renderHierarchy();
+          });
+        });
+        container.querySelectorAll('[data-add-child]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            createNewNode(btn.getAttribute('data-add-child'));
+          });
+        });
+      }
+
+      /* --- LENS 4: SPLIT MARKDOWN & BLUEPRINT STUDIO --- */
+      function renderStudio() {
+        const node = state.nodes.find(n => n.id === state.selectedId) || state.nodes[0];
+        if (!node) return;
+
+        document.getElementById('studio-doc-badge').textContent = `FILE: ${node.id}.md`;
+        const textarea = document.getElementById('studio-md-textarea');
+        const serialized = serializeNodeToMarkdown(node);
+
+        if (document.activeElement !== textarea) {
+          textarea.value = serialized;
+        }
+
+        const preview = document.getElementById('studio-md-preview');
+        preview.innerHTML = renderMarkdownHtml(node.body);
+
+        // Bind [[WikiLinks]] click navigation
+        preview.querySelectorAll('.wikilink').forEach(link => {
+          link.addEventListener('click', () => {
+            const targetId = link.getAttribute('data-jump-id');
+            const target = state.nodes.find(n => n.id === targetId);
+            if (target) {
+              selectNode(target.id, false);
+              renderStudio();
+            } else {
+              showToast(`Linked element "${targetId}" not found.`);
+            }
+          });
+        });
+      }
+
+      function renderAll() {
+        renderSidebar();
+        renderCanvas();
+        renderMatrix();
+        renderHierarchy();
+        renderStudio();
+      }
+
+      /* ----------------------------------------------------------------------
+         8. NODE SELECTION, INSPECTOR DRAWER & LIVE MUTATIONS
+         ---------------------------------------------------------------------- */
+      function selectNode(nodeId, openDrawer) {
+        state.selectedId = nodeId;
+        renderSidebar();
+        renderCanvas();
+        renderStudio();
+
+        if (openDrawer) {
+          populateInspector(nodeId);
+          document.getElementById('inspector-drawer').classList.add('open');
+        }
+      }
+
+      function populateInspector(nodeId) {
+        const node = state.nodes.find(n => n.id === nodeId);
+        if (!node) return;
+
+        document.getElementById('insp-title').value = node.title || '';
+        document.getElementById('insp-track').value = node.track || 'UMBRELLA';
+        document.getElementById('insp-phase').value = node.phase || 'PARALLEL';
+        document.getElementById('insp-age').value = node.age_range || '';
+        document.getElementById('insp-summary').value = node.summary || '';
+        document.getElementById('insp-body').value = node.body || '';
+
+        // Populate parent selector
+        const parentSel = document.getElementById('insp-parent');
+        parentSel.innerHTML = `<option value="">(None — Top-Level Root)</option>` +
+          state.nodes
+            .filter(n => n.id !== node.id)
+            .map(n => `<option value="${n.id}" ${n.id === node.parent ? 'selected' : ''}>${escapeHtml(n.title)}</option>`)
+            .join('');
+
+        // Populate cross-system links toggle chips
+        const linksBox = document.getElementById('insp-links-list');
+        linksBox.innerHTML = state.nodes
+          .filter(n => n.id !== node.id)
+          .map(other => {
+            const isLinked = (node.links_to || []).includes(other.id);
+            return `
+              <button type="button" class="filter-chip ${isLinked ? 'active' : ''}" data-toggle-link="${other.id}">
+                ${isLinked ? '✓ ' : '+ '}${escapeHtml(other.title)}
+              </button>
+            `;
+          }).join('');
+
+        linksBox.querySelectorAll('[data-toggle-link]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const targetId = btn.getAttribute('data-toggle-link');
+            node.links_to = node.links_to || [];
+            if (node.links_to.includes(targetId)) {
+              node.links_to = node.links_to.filter(id => id !== targetId);
+            } else {
+              node.links_to.push(targetId);
+            }
+            saveState();
+            syncSingleNodeToDisk(node);
+            populateInspector(node.id);
+            renderAll();
+          });
+        });
+      }
+
+      function bindInspectorEvents() {
+        const fields = [
+          ['insp-title', 'title'],
+          ['insp-track', 'track'],
+          ['insp-phase', 'phase'],
+          ['insp-parent', 'parent'],
+          ['insp-age', 'age_range'],
+          ['insp-summary', 'summary'],
+          ['insp-body', 'body']
+        ];
+
+        fields.forEach(([elId, prop]) => {
+          const el = document.getElementById(elId);
+          el.addEventListener('input', () => {
+            const node = state.nodes.find(n => n.id === state.selectedId);
+            if (!node) return;
+            node[prop] = el.value;
+            saveState();
+            syncSingleNodeToDisk(node);
+            renderAll();
+          });
+        });
+
+        document.getElementById('close-inspector-btn').addEventListener('click', () => {
+          document.getElementById('inspector-drawer').classList.remove('open');
+        });
+
+        document.getElementById('done-inspector-btn').addEventListener('click', () => {
+          document.getElementById('inspector-drawer').classList.remove('open');
+        });
+
+        document.getElementById('open-in-studio-btn').addEventListener('click', () => {
+          document.getElementById('inspector-drawer').classList.remove('open');
+          switchView('studio');
+        });
+
+        document.getElementById('delete-node-btn').addEventListener('click', () => {
+          if (state.nodes.length <= 1) {
+            showToast('At least one root node must remain.');
+            return;
+          }
+          const delId = state.selectedId;
+          state.nodes = state.nodes.filter(n => n.id !== delId);
+          // Clean up broken parent & links_to references
+          state.nodes.forEach(n => {
+            if (n.parent === delId) n.parent = '';
+            if (Array.isArray(n.links_to)) {
+              n.links_to = n.links_to.filter(id => id !== delId);
+            }
+          });
+          state.selectedId = state.nodes[0].id;
+          document.getElementById('inspector-drawer').classList.remove('open');
+          saveState();
+          renderAll();
+          showToast('Element removed.');
+        });
+      }
+
+      function createNewNode(parentId) {
+        const parentNode = state.nodes.find(n => n.id === (parentId || state.selectedId));
+        const id = 'node-' + Date.now().toString(36);
+        const newNode = {
+          id,
+          title: 'New System Element',
+          parent: parentNode ? parentNode.id : '',
+          track: parentNode ? parentNode.track : 'UMBRELLA',
+          phase: parentNode ? parentNode.phase : 'PARALLEL',
+          age_range: 'Custom Scope',
+          summary: 'Define the purpose and role of this element.',
+          links_to: [],
+          x: parentNode ? parentNode.x + 60 : 350,
+          y: parentNode ? parentNode.y + 180 : 250,
+          body: `# New System Element\n\nDescribe the philosophy, inputs, outputs, and real-world execution of this component.`
+        };
+        state.nodes.push(newNode);
+        saveState();
+        syncSingleNodeToDisk(newNode);
+        renderAll();
+        selectNode(newNode.id, true);
+        showToast('Created new element.');
+      }
+
+      /* ----------------------------------------------------------------------
+         9. SPATIAL CANVAS INTERACTION: PAN, ZOOM, DRAG NODES & PORT LINKING
+         ---------------------------------------------------------------------- */
+      function initCanvasInteractions() {
+        const viewport = document.getElementById('canvas-viewport');
+        let isPanning = false;
+        let panStartX = 0;
+        let panStartY = 0;
+
+        let draggingNode = null;
+        let dragStartMouseX = 0;
+        let dragStartMouseY = 0;
+        let dragStartNodeX = 0;
+        let dragStartNodeY = 0;
+        let didMoveNode = false;
+
+        let linkingFromId = null;
+
+        viewport.addEventListener('mousedown', (e) => {
+          // 1. Check if starting a connection from an output port
+          const portOut = e.target.closest('.port-out');
+          if (portOut) {
+            e.stopPropagation();
+            linkingFromId = portOut.getAttribute('data-node-id');
+            document.body.classList.add('connect-mode');
+            showToast('Click another node or its left port to connect.');
+            return;
+          }
+
+          // 2. Check if completing a connection on a node or input port
+          if (linkingFromId) {
+            const targetCard = e.target.closest('.sys-node');
+            if (targetCard && targetCard.dataset.nodeId !== linkingFromId) {
+              const sourceNode = state.nodes.find(n => n.id === linkingFromId);
+              const targetId = targetCard.dataset.nodeId;
+              if (sourceNode) {
+                sourceNode.links_to = sourceNode.links_to || [];
+                if (!sourceNode.links_to.includes(targetId)) {
+                  sourceNode.links_to.push(targetId);
+                  saveState();
+                  syncSingleNodeToDisk(sourceNode);
+                  renderAll();
+                  showToast('Connected elements.');
+                }
+              }
+            }
+            linkingFromId = null;
+            document.body.classList.remove('connect-mode');
+            return;
+          }
+
+          // 3. Check if dragging a node card
+          const card = e.target.closest('.sys-node');
+          if (card) {
+            const id = card.dataset.nodeId;
+            draggingNode = state.nodes.find(n => n.id === id);
+            dragStartMouseX = e.clientX;
+            dragStartMouseY = e.clientY;
+            dragStartNodeX = draggingNode.x;
+            dragStartNodeY = draggingNode.y;
+            didMoveNode = false;
+            return;
+          }
+
+          // 4. Otherwise pan the canvas
+          isPanning = true;
+          panStartX = e.clientX - state.panX;
+          panStartY = e.clientY - state.panY;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+          if (draggingNode) {
+            const dx = (e.clientX - dragStartMouseX) / state.zoom;
+            const dy = (e.clientY - dragStartMouseY) / state.zoom;
+            if (Math.abs(dx) > 3 || Math.abs(dy) > 3) didMoveNode = true;
+
+            let nx = dragStartNodeX + dx;
+            let ny = dragStartNodeY + dy;
+            if (state.snapToGrid) {
+              nx = Math.round(nx / 20) * 20;
+              ny = Math.round(ny / 20) * 20;
+            }
+            draggingNode.x = Math.max(0, nx);
+            draggingNode.y = Math.max(0, ny);
+            renderCanvas();
+            return;
+          }
+
+          if (isPanning) {
+            state.panX = e.clientX - panStartX;
+            state.panY = e.clientY - panStartY;
+            document.getElementById('canvas-world').style.transform =
+              `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
+          }
+        });
+
+        window.addEventListener('mouseup', () => {
+          if (draggingNode) {
+            const finishedNode = draggingNode;
+            draggingNode = null;
+            if (didMoveNode) {
+              saveState();
+              syncSingleNodeToDisk(finishedNode);
+            } else {
+              selectNode(finishedNode.id, true);
+            }
+          }
+          isPanning = false;
+        });
+
+        // Mouse wheel zoom
+        viewport.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          const delta = e.deltaY < 0 ? 0.08 : -0.08;
+          state.zoom = Math.min(1.8, Math.max(0.4, state.zoom + delta));
+          renderCanvas();
+        }, { passive: false });
+
+        // HUD buttons
+        document.getElementById('zoom-in-btn').addEventListener('click', () => {
+          state.zoom = Math.min(1.8, state.zoom + 0.12);
+          renderCanvas();
+        });
+        document.getElementById('zoom-out-btn').addEventListener('click', () => {
+          state.zoom = Math.max(0.4, state.zoom - 0.12);
+          renderCanvas();
+        });
+        document.getElementById('reset-view-btn').addEventListener('click', () => {
+          state.zoom = 0.92;
+          state.panX = 30;
+          state.panY = 20;
+          renderCanvas();
+        });
+        document.getElementById('toggle-snap-btn').addEventListener('click', (e) => {
+          state.snapToGrid = !state.snapToGrid;
+          e.target.textContent = 'Snap: ' + (state.snapToGrid ? 'ON' : 'OFF');
+        });
+        document.getElementById('toggle-calm-btn').addEventListener('click', (e) => {
+          state.calmMode = !state.calmMode;
+          document.body.classList.toggle('calm-mode', state.calmMode);
+          document.getElementById('chk-calm-cards').checked = state.calmMode;
+          e.target.textContent = 'Calm: ' + (state.calmMode ? 'ON' : 'OFF');
+          savePrefs();
+        });
+      }
+
+      /* ----------------------------------------------------------------------
+         10. STUDIO LIVE MARKDOWN EDITOR & IMPORT / EXPORT HANDLERS
+         ---------------------------------------------------------------------- */
+      function initStudioAndPortability() {
+        const mdArea = document.getElementById('studio-md-textarea');
+        mdArea.addEventListener('input', () => {
+          const current = state.nodes.find(n => n.id === state.selectedId);
+          if (!current) return;
+          const parsed = parseMarkdownToNode(mdArea.value, current.id);
+          // Preserve coordinates if omitted in frontmatter
+          if (!mdArea.value.includes('x:')) parsed.x = current.x;
+          if (!mdArea.value.includes('y:')) parsed.y = current.y;
+
+          Object.assign(current, parsed);
+          state.selectedId = current.id;
+          saveState();
+          syncSingleNodeToDisk(current);
+          renderSidebar();
+          renderCanvas();
+          renderMatrix();
+          renderHierarchy();
+          document.getElementById('studio-md-preview').innerHTML = renderMarkdownHtml(current.body);
+        });
+
+        // Quick Markdown snippet toolbar
+        document.querySelectorAll('[data-md-insert]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const snippet = btn.getAttribute('data-md-insert');
+            const start = mdArea.selectionStart;
+            const end = mdArea.selectionEnd;
+            mdArea.value = mdArea.value.slice(0, start) + snippet + mdArea.value.slice(end);
+            mdArea.focus();
+            mdArea.dispatchEvent(new Event('input'));
+          });
+        });
+
+        // Export Single .md file
+        document.getElementById('export-single-md-btn').addEventListener('click', () => {
+          const node = state.nodes.find(n => n.id === state.selectedId);
+          if (!node) return;
+          downloadTextFile(`${node.id}.md`, serializeNodeToMarkdown(node), 'text/markdown');
+          showToast(`Exported ${node.id}.md`);
+        });
+
+        // Export Full Reproducible Snapshot (.json)
+        document.getElementById('export-bundle-btn').addEventListener('click', () => {
+          const payload = JSON.stringify({
+            exported_at: new Date().toISOString(),
+            system: 'NGI Systems Architect',
+            nodes: state.nodes
+          }, null, 2);
+          downloadTextFile(`ngi-architecture-${new Date().toISOString().slice(0, 10)}.json`, payload, 'application/json');
+          showToast('Exported full reproducible snapshot.');
+        });
+
+        // Import .md or .json files via button or drag-and-drop
+        const fileInput = document.getElementById('file-import-input');
+        document.getElementById('import-md-btn').addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (e) => handleFilesImport(e.target.files));
+
+        const dropZone = document.getElementById('drop-zone');
+        dropZone.addEventListener('dragover', (e) => {
+          if (e.dataTransfer && e.dataTransfer.types.includes('Files')) {
+            e.preventDefault();
+          }
+        });
+        dropZone.addEventListener('drop', (e) => {
+          if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            e.preventDefault();
+            handleFilesImport(e.dataTransfer.files);
+          }
+        });
+      }
+
+      async function handleFilesImport(fileList) {
+        let importedCount = 0;
+        for (const file of fileList) {
+          const text = await file.text();
+          if (file.name.endsWith('.json')) {
+            try {
+              const data = JSON.parse(text);
+              const list = Array.isArray(data) ? data : data.nodes;
+              if (Array.isArray(list) && list.length > 0) {
+                state.nodes = list;
+                state.selectedId = list[0].id;
+                importedCount += list.length;
+              }
+            } catch (err) {
+              showToast('Invalid JSON snapshot.');
+            }
+          } else if (file.name.endsWith('.md') || file.name.endsWith('.txt')) {
+            const baseId = file.name.replace(/\.(md|markdown|txt)$/i, '');
+            const node = parseMarkdownToNode(text, baseId);
+            const existingIdx = state.nodes.findIndex(n => n.id === node.id);
+            if (existingIdx >= 0) {
+              state.nodes[existingIdx] = node;
+            } else {
+              state.nodes.push(node);
+            }
+            state.selectedId = node.id;
+            importedCount++;
+          }
+        }
+        if (importedCount > 0) {
+          saveState();
+          renderAll();
+          showToast(`Imported ${importedCount} element(s).`);
+        }
+      }
+
+      function downloadTextFile(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      /* ----------------------------------------------------------------------
+         11. VIEW SWITCHING, COMMAND PALETTE & PERSONALIZATION CONTROLS
+         ---------------------------------------------------------------------- */
+      function switchView(viewName) {
+        state.activeView = viewName;
+        document.querySelectorAll('.view-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-view') === viewName);
+        });
+        document.querySelectorAll('.view-pane').forEach(pane => {
+          pane.classList.toggle('active', pane.id === `view-${viewName}`);
+        });
+        renderAll();
+      }
+
+      function openCommandPalette() {
+        const modal = document.getElementById('cmd-modal');
+        const input = document.getElementById('cmd-input');
+        modal.classList.add('open');
+        input.value = '';
+        renderCmdResults('');
+        setTimeout(() => input.focus(), 30);
+      }
+
+      function renderCmdResults(query) {
+        const resultsEl = document.getElementById('cmd-results');
+        const q = query.toLowerCase().trim();
+        const matches = state.nodes.filter(n =>
+          n.title.toLowerCase().includes(q) ||
+          (n.track || '').toLowerCase().includes(q) ||
+          (n.summary || '').toLowerCase().includes(q)
+        );
+
+        let html = `
+          <div class="cmd-item" data-cmd-action="new">
+            <span>+ Create New System Element</span>
+            <span style="font-family:var(--font-mono);font-size:11px;opacity:0.7;">ACTION</span>
+          </div>
+        `;
+
+        html += matches.map(n => `
+          <div class="cmd-item" data-cmd-node="${n.id}">
+            <span>${escapeHtml(n.title)}</span>
+            <span style="font-family:var(--font-mono);font-size:11px;opacity:0.7;">${n.track}</span>
+          </div>
+        `).join('');
+
+        resultsEl.innerHTML = html;
+
+        resultsEl.querySelectorAll('[data-cmd-action="new"]').forEach(el => {
+          el.addEventListener('click', () => {
+            document.getElementById('cmd-modal').classList.remove('open');
+            createNewNode();
+          });
+        });
+
+        resultsEl.querySelectorAll('[data-cmd-node]').forEach(el => {
+          el.addEventListener('click', () => {
+            const id = el.getAttribute('data-cmd-node');
+            document.getElementById('cmd-modal').classList.remove('open');
+            selectNode(id, true);
+          });
+        });
+      }
+
+      /* ----------------------------------------------------------------------
+         12. BOOTSTRAP & GLOBAL KEYBOARD SHORTCUTS
+         ---------------------------------------------------------------------- */
+      document.addEventListener('DOMContentLoaded', () => {
+        loadState();
+        bindInspectorEvents();
+        initCanvasInteractions();
+        initStudioAndPortability();
+        renderAll();
+
+        // View tabs
+        document.querySelectorAll('.view-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchView(btn.getAttribute('data-view')));
+        });
+
+        // Sidebar toggle, search & track filter chips
+        document.getElementById('toggle-sidebar-btn').addEventListener('click', () => {
+          document.getElementById('sidebar').classList.toggle('collapsed');
+        });
+
+        document.getElementById('sidebar-search').addEventListener('input', (e) => {
+          state.searchQuery = e.target.value;
+          renderAll();
+        });
+
+        document.querySelectorAll('[data-track]').forEach(chip => {
+          chip.addEventListener('click', () => {
+            document.querySelectorAll('[data-track]').forEach(c => c.classList.remove('active'));
+            chip.classList.add('active');
+            state.trackFilter = chip.getAttribute('data-track');
+            renderAll();
+          });
+        });
+
+        // Topbar buttons
+        document.getElementById('new-node-btn').addEventListener('click', () => createNewNode());
+        document.getElementById('folder-sync-btn').addEventListener('click', connectLocalFolder);
+        document.getElementById('cmd-palette-btn').addEventListener('click', openCommandPalette);
+
+        // Personalization Drawer
+        const persDrawer = document.getElementById('personalize-drawer');
+        document.getElementById('personalize-btn').addEventListener('click', () => {
+          persDrawer.classList.toggle('open');
+        });
+        document.getElementById('close-personalize-btn').addEventListener('click', () => {
+          persDrawer.classList.remove('open');
+        });
+
+        document.querySelectorAll('.theme-choice').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const t = btn.getAttribute('data-theme-val');
+            document.documentElement.setAttribute('data-theme', t);
+            savePrefs();
+          });
+        });
+
+        document.getElementById('font-scale-range').addEventListener('input', (e) => {
+          const val = e.target.value;
+          document.documentElement.style.setProperty('--base-size', val + 'px');
+          document.getElementById('font-scale-val').textContent = val + 'px';
+          savePrefs();
+        });
+
+        document.getElementById('chk-isolate-hover').addEventListener('change', (e) => {
+          state.isolateHover = e.target.checked;
+          savePrefs();
+        });
+
+        document.getElementById('chk-calm-cards').addEventListener('change', (e) => {
+          state.calmMode = e.target.checked;
+          document.body.classList.toggle('calm-mode', state.calmMode);
+          document.getElementById('toggle-calm-btn').textContent = 'Calm: ' + (state.calmMode ? 'ON' : 'OFF');
+          savePrefs();
+        });
+
+        document.getElementById('reset-default-btn').addEventListener('click', () => {
+          state.nodes = JSON.parse(JSON.stringify(DEFAULT_NODES));
+          state.selectedId = state.nodes[0].id;
+          saveState();
+          renderAll();
+          showToast('Restored default NGI / Baltistan architecture.');
+        });
+
+        // Command Palette Modal events
+        const cmdModal = document.getElementById('cmd-modal');
+        cmdModal.addEventListener('click', (e) => {
+          if (e.target === cmdModal) cmdModal.classList.remove('open');
+        });
+        document.getElementById('cmd-input').addEventListener('input', (e) => {
+          renderCmdResults(e.target.value);
+        });
+
+        // Keyboard shortcuts: Ctrl/Cmd+K & Escape
+        window.addEventListener('keydown', (e) => {
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            openCommandPalette();
+          } else if (e.key === 'Escape') {
+            cmdModal.classList.remove('open');
+            document.getElementById('inspector-drawer').classList.remove('open');
+            persDrawer.classList.remove('open');
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
